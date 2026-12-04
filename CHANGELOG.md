@@ -2,6 +2,11 @@
 
 Each `## <version>` section is what `release.sh` publishes as that release's notes.
 
+## 1.3.6
+
+- **IPv6 servers show up.** A subscription that lists a server by its IPv6 address no longer loses it. Such a server connects only on a network that has IPv6.
+- The first connect after this update asks for your password once, to install this version's helper.
+
 ## 1.3.5
 
 - **Auto keeps your address.** It goes back to the server it was last on, and leaves one only when that stops answering, so sites stop signing you out. It no longer moves for a slower connection, and takes xhttp servers only when nothing else answers.
