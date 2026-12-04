@@ -338,7 +338,7 @@ final class SubscriptionService: NSObject, URLSessionDelegate {
         let uuid = String(mainPart[..<atIdx])
         let hostAndParams = String(mainPart[mainPart.index(after: atIdx)...])
 
-        let hostPort: String
+        var hostPort: String
         let queryString: String
         if let qIdx = hostAndParams.firstIndex(of: "?") {
             hostPort = String(hostAndParams[..<qIdx])
@@ -348,7 +348,13 @@ final class SubscriptionService: NSObject, URLSessionDelegate {
             queryString = ""
         }
 
-        // URLComponents handles IPv6 literals like [::1]:443 correctly
+        // Remnawave writes an IPv6 address unbracketed (`2001:db8::1:443`), which URLComponents
+        // rejects; the port is what follows the last colon.
+        if !hostPort.hasPrefix("["), hostPort.filter({ $0 == ":" }).count > 1,
+           let colon = hostPort.lastIndex(of: ":") {
+            hostPort = "[\(hostPort[..<colon])]\(hostPort[colon...])"
+        }
+
         guard let url = URL(string: "scheme://\(hostPort)"),
               let comps = URLComponents(url: url, resolvingAgainstBaseURL: false),
               let host = comps.host, !host.isEmpty,
