@@ -428,11 +428,10 @@ Write the simplest code that works. Prioritize readability over cleverness.
 - **xray for every server, sing-box only as the TUN** (owner, 2026-10-15): Xray servers from
   v26.7.11 default to `minClientVer: 26.3.27` for REALITY, and sing-box (1.14.3 too) announces
   1.8.1, so such a server answers it as its camouflage target; from v26.9.8 they also require an
-  `X25519MLKEM768` key share (SagerNet/sing-box#4520). The bundled xray is 26.3.27, which meets
-  that default exactly — a server that raises it needs a newer xray, which runs as the user.
-  Stable releases followed from 26.10.21 (checked 2026-12-08); 26.3.27's `chrome` fingerprint is
-  uTLS Chrome 133, which Russia's DPI throttles by connection count (XTLS/Xray-core#7131), and
-  26.11.9's is Chrome 155. Feeds are read as links, then as `?format=xray`; a pasted sing-box JSON is
+  `X25519MLKEM768` key share (SagerNet/sing-box#4520). The bundled xray is 26.11.9, newer than
+  that default — a server that raises it past that needs a newer xray, which runs as the user.
+  It replaced 26.3.27 (2026-12-08), whose `chrome` fingerprint is uTLS Chrome 133, which Russia's
+  DPI throttles by connection count (XTLS/Xray-core#7131); 26.11.9's is Chrome 155. Feeds are read as links, then as `?format=xray`; a pasted sing-box JSON is
   refused. A sing-box config an earlier build stored stays listed and is refused at connect,
   which is why `Engine` keeps its sing-box case. Its link added again: a manual row does not count
   as a duplicate, so the link gets an xray twin and the old row is removed by hand; a feed's row
