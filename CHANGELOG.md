@@ -2,6 +2,11 @@
 
 Each `## <version>` section is what `release.sh` publishes as that release's notes.
 
+## 1.3.7
+
+- **A newer xray engine (26.11.9).** It introduces itself to servers as a current Chrome, which Russia's filters do not slow down yet; the old one looked like Chrome 133, which they freeze for two minutes once a few connections open at once.
+- The first connect after this update asks for your password once, to install this version's helper.
+
 ## 1.3.6
 
 - **IPv6 servers show up.** A subscription that lists a server by its IPv6 address no longer loses it. Such a server connects only on a network that has IPv6.
