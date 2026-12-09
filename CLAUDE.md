@@ -112,7 +112,10 @@ leaks (owner, 2026-10-15). The price: while such a server is connected, sing-box
 owner of every TUN connection, from a socket list it caches for 200 ms. The address is read from `vnext` (vless, vmess), `servers` (trojan,
 shadowsocks, socks) or flat in `settings`, and a config without one is refused. Every xray config
 — built from a link, taken from a panel's `?format=xray`, pasted, or stored by an earlier build
-(moved at every load; 500 servers load in 20–34 ms with it, measured 2026-10-15) — runs in the app's frame: one socks inbound on 10808, the proxy, a freedom
+(moved at every load; 500 servers load in 20–34 ms with it, measured 2026-10-15) — runs in the app's frame: one socks inbound on 10808 that sniffs each connection's name and
+hands the server the name instead of the address (the system resolver answers for the home
+network, often a CDN node in Europe, while the exit is in the US: github's first byte took 0.7 s by
+the home answer and 0.4 s by name, 2026-12-09; the system resolver stays where it is), the proxy, a freedom
 outbound it dials through if it names one (`sockopt.dialerProxy`; a `proxySettings` dialer is
 rewritten into one, since xray hands that dial to the sibling by name, past the pin), a freedom
 `direct`, no routing rules, which would send "direct" traffic back through the TUN. A session

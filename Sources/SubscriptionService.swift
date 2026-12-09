@@ -507,7 +507,17 @@ final class SubscriptionService: NSObject, URLSessionDelegate {
                     "port": ProcessManager.xraySocksPort,
                     "listen": "127.0.0.1",
                     "protocol": "socks",
-                    "settings": ["udp": true]
+                    "settings": ["udp": true],
+                    // The wrapper hands xray an address the system resolver picked for the home
+                    // network — often a CDN node near home, not near the exit. Handing the server
+                    // the sniffed name lets it resolve near itself: github and instagram took
+                    // 0.7 s to the first byte by the home answer and 0.4 s this way (2026-12-09).
+                    // Apple's push is left on its address, as xray's docs advise.
+                    "sniffing": [
+                        "enabled": true,
+                        "destOverride": ["http", "tls", "quic"],
+                        "domainsExcluded": ["courier.push.apple.com"]
+                    ] as [String: Any]
                 ] as [String: Any]
             ],
             "outbounds": [Self.multiplexingXhttp(outbound)] + dialers + direct,
