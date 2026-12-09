@@ -2,6 +2,11 @@
 
 Each `## <version>` section is what `release.sh` publishes as that release's notes.
 
+## 1.3.8
+
+- **Sites open faster.** The VPN server now finds each site's address near itself instead of using the one your home network found, which often pointed to a server in Europe while the VPN exits in the US. GitHub and Instagram reach their first byte in about 0.4 s instead of 0.7 s.
+- The first connect after this update asks for your password once, to install this version's helper.
+
 ## 1.3.7
 
 - **A newer xray engine (26.11.9).** It introduces itself to servers as a current Chrome, which Russia's filters do not slow down yet; the old one looked like Chrome 133, which they freeze for two minutes once a few connections open at once.
