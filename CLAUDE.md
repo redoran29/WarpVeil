@@ -438,8 +438,12 @@ Write the simplest code that works. Prioritize readability over cleverness.
   refused. A sing-box config an earlier build stored stays listed and is refused at connect,
   which is why `Engine` keeps its sing-box case. Its link added again: a manual row does not count
   as a duplicate, so the link gets an xray twin and the old row is removed by hand; a feed's row
-  does — the feed's next refresh rebuilds it (owner, 2026-10-15). xray's own TUN, which would retire sing-box, sets
-  no routes on macOS before Xray 26.7.11; whether the stable releases since keep that is not checked
+  does — the feed's next refresh rebuilds it (owner, 2026-10-15). Retiring sing-box
+  for xray's own TUN was turned down (owner, 2026-12-23): stable releases have it on macOS since 26.10.21,
+  but no failure of ours calls for it, the root half and the ping would be rewritten to save 83 MB, and it is
+  young — 26.11.9 can loop one UDP port through the TUN at 70% CPU (XTLS/Xray-core#7589, fixed in 26.12.22),
+  and a dial bound to an interface that is gone goes out unbound, back into the TUN (#7160, open). Reopen it
+  if sing-box itself gets in the way
 - **xhttp is multiplexed by default** (measured 2026-11-09, from the owner's network): a link's `extra`
   reaches xray, and a config with no xmux of its own gets `maxConcurrency: 16-32` in the frame. As stored,
   xray dialed one connection per stream and a few at once stalled the server for about 2 minutes, while
