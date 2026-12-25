@@ -2,6 +2,11 @@
 
 Each `## <version>` section is what `release.sh` publishes as that release's notes.
 
+## 1.3.9
+
+- **Apps can bypass the VPN.** Add an app on the Routing page, a torrent client for one, and everything it opens goes straight to the internet while the rest of the Mac stays in the tunnel. Your provider and the app's peers then see your home address.
+- The first connect after this update asks for your password once, to install this version's helper.
+
 ## 1.3.8
 
 - **Sites open faster.** The VPN server now finds each site's address near itself instead of using the one your home network found, which often pointed to a server in Europe while the VPN exits in the US. GitHub and Instagram reach their first byte in about 0.4 s instead of 0.7 s.
