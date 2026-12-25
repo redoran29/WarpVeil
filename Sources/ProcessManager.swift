@@ -238,7 +238,7 @@ final class ProcessManager {
         kill_pid_file \(singboxPidFile) sing-box
         """
 
-    private var lastConnection: (config: String, xrayPath: String, bypassDomains: [String])?
+    private var lastConnection: (config: String, xrayPath: String, bypass: Bypass)?
     private var wakeObserver: Any?
     private var reconnectTask: Task<Void, Never>?
     private var ipv6Watcher: SCDynamicStore?
@@ -520,7 +520,7 @@ final class ProcessManager {
                 return
             }
             guard !Task.isCancelled, let params = lastConnection else { return }
-            connect(config: params.config, xrayPath: params.xrayPath, bypassDomains: params.bypassDomains)
+            connect(config: params.config, xrayPath: params.xrayPath, bypass: params.bypass)
         }
     }
 
@@ -537,7 +537,7 @@ final class ProcessManager {
     static let quitHoldMessage = "[WarpVeil is quitting — not connecting]"
 
     // The engine is the helper's root-owned sing-box; the bundled one is the install's to copy.
-    func connect(config: String, xrayPath: String, bypassDomains: [String] = []) {
+    func connect(config: String, xrayPath: String, bypass: Bypass) {
         guard !isRunning else { return }
         // A connect supersedes a pending restart: left alone it would connect a second time.
         reconnectTask?.cancel()
@@ -569,7 +569,7 @@ final class ProcessManager {
             return
         }
 
-        lastConnection = (config, xrayPath, bypassDomains)
+        lastConnection = (config, xrayPath, bypass)
 
         // An xray still exiting holds the port the next one needs. The connect then starts from
         // lastConnection as it is when xray has gone, so a routing edit made meanwhile is not lost.
@@ -582,13 +582,13 @@ final class ProcessManager {
                     try? await Task.sleep(for: .milliseconds(100))
                 }
                 guard !Task.isCancelled, let params = lastConnection else { return }
-                connect(config: params.config, xrayPath: params.xrayPath, bypassDomains: params.bypassDomains)
+                connect(config: params.config, xrayPath: params.xrayPath, bypass: params.bypass)
             }
             return
         }
 
-        if !bypassDomains.isEmpty {
-            log("[Bypass] \(bypassDomains.count) domain(s) will route direct")
+        if !bypass.isEmpty {
+            log("[Bypass] \(bypass.domains.count) domain(s) and \(bypass.apps.count) app(s) will route direct")
         }
 
         refreshPasswordless()
@@ -652,7 +652,7 @@ final class ProcessManager {
                 return
             }
             let wrapper = wrapperConfig(serverAddresses: addresses, dialerPath: isName ? Self.kernelPath(xrayPath) : nil,
-                                        bypassDomains: bypassDomains, hostHasIPv6: hostHasIPv6)
+                                        bypass: bypass, hostHasIPv6: hostHasIPv6)
             startHelper(config: wrapper, log: engineLog)
         }
     }
@@ -692,10 +692,11 @@ final class ProcessManager {
     // The wrapper is the only sing-box, so the bypass rule and the host's IP families go there:
     // xray gets IP destinations over SOCKS and never sees a domain.
     private func wrapperConfig(
-        serverAddresses: [String], dialerPath: String?, bypassDomains: [String], hostHasIPv6: Bool
+        serverAddresses: [String], dialerPath: String?, bypass: Bypass, hostHasIPv6: Bool
     ) -> String {
         let wrapper = BypassService.injectSingBox(
-            Self.buildTunWrapperConfig(serverAddresses: serverAddresses, dialerPath: dialerPath), domains: bypassDomains)
+            Self.buildTunWrapperConfig(serverAddresses: serverAddresses, dialerPath: dialerPath),
+            bypass: Bypass(domains: bypass.domains, apps: Set(bypass.apps.map(Self.kernelPath))))
         return BypassService.fitTunToHost(wrapper, hostHasIPv6: hostHasIPv6)
     }
 
@@ -922,12 +923,12 @@ final class ProcessManager {
         return str
     }
 
-    // Toggling bypass with an empty list, editing the list while bypass is off, or removing and
-    // re-adding a domain changes nothing in the routing, and a reconnect drops the tunnel for a
+    // Toggling bypass with an empty list, editing a list while bypass is off, or removing and
+    // re-adding a row changes nothing in the routing, and a reconnect drops the tunnel for a
     // moment. While a reconnect is pending, recording the list is enough: it reads it.
-    func reconnect(bypassDomains: [String]) {
-        guard let params = lastConnection, Set(bypassDomains) != Set(params.bypassDomains) else { return }
-        lastConnection?.bypassDomains = bypassDomains
+    func reconnect(bypass: Bypass) {
+        guard let params = lastConnection, bypass != params.bypass else { return }
+        lastConnection?.bypass = bypass
         guard isRunning else { return }
         restart("[Routing changed — reconnecting...]", after: .seconds(1))
     }

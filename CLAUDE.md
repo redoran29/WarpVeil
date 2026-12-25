@@ -56,7 +56,7 @@ Sources/
 ├── ContentView.swift          # Page enum, the split view and its collapsible icon rail
 ├── ConnectionView.swift       # Power button, status, stats, location — the right column
 ├── ServersView.swift          # Grouped Form, one section per subscription, add sheet
-├── RoutingView.swift          # Domain bypass, grouped Form
+├── RoutingView.swift          # Domain and app bypass, grouped Form
 ├── AdvancedView.swift         # Auto-connect, the helper's state, components, updates, grouped Form
 ├── LogView.swift              # VPN log with copy and clear, drawn as a grouped-Form card
 ├── ProcessManager.swift       # VPN process lifecycle, the passwordless helper, config policy, log tailing, sleep/wake
@@ -65,7 +65,7 @@ Sources/
 ├── LocationService.swift      # Public IP & geolocation via ipwho.is (HTTPS)
 ├── NetworkMonitor.swift       # Real-time upload/download speed
 ├── PingService.swift          # Proxy delay via user-space xray behind a sing-box Clash API; the tunnel's probe
-├── BypassService.swift        # Connect-time fitting: bypass rule, TUN IP families, xray server pin; domain input
+├── BypassService.swift        # Connect-time fitting: bypass rules, TUN IP families, xray server pin; domain input
 ├── Updater.swift              # In-app updates: GitHub release feed, ed25519 check, swap and relaunch
 └── Models.swift               # Server, Subscription, Engine types
 ```
@@ -425,6 +425,10 @@ Write the simplest code that works. Prioritize readability over cleverness.
   `profile-update-interval` (hours; 24 when it sends none) has passed since its last refresh, asked
   hourly; Logs show each one. `subscription-userinfo` shows under the feed's name only when it has a
   limit or an end date
+- **Apps bypass by bundle path** (backlog 7): one list, "go direct", under the domains' toggle; no "only these
+  through the VPN" list and no icons (owner, 2026-10-15). The rule is `process_path_regex` over everything inside the
+  bundle, first in the wrapper's list, so an app's connections skip the sniff. sing-box looks up the owner of every
+  TUN connection while the list is not empty. A connection whose owner is not found goes through the VPN
 - **No routing modes, no Clash API in the tunnel** (owner, 2026-10-15): Global and Rule are the
   bypass toggle off and on, and Direct is a disconnect. An active connections page was the one
   other user of a production Clash API and was dropped too — debugging goes through Logs
@@ -573,6 +577,8 @@ Write the simplest code that works. Prioritize readability over cleverness.
   (`netstat` has it, the bundled engines do not) and in full for root — measured 2026-10-15, 48
   bytes against 548 KB. Process rules work only in the root wrapper; the rule for a server given
   by name relies on it
+- Safari cannot be bypassed by its bundle: a WebKit app's sockets belong to `com.apple.WebKit.Networking`, a system XPC
+  service shared by every such app, and `nsurlsessiond` holds background downloads. By the paths, not run live
 - sing-box's JSON decoder matches field names case-insensitively with Unicode folding: `OUTPUT`
   and `timeſtamp` reach `output` and `timestamp`. Anything that filters config keys compares
   them lowercased and refuses non-ASCII keys

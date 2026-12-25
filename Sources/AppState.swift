@@ -45,9 +45,9 @@ final class AppState {
 
     // MARK: - Settings
     //
-    // bypassDomains reads UserDefaults directly, which @Observable does not track. That is only
-    // safe because RoutingView both edits the key and holds the matching @AppStorage, so it
-    // re-renders itself and reads AppState fresh. Keep that @AppStorage where the editing is.
+    // bypassDomains and bypassApps read UserDefaults directly, which @Observable does not track.
+    // That is only safe because RoutingView both edits the keys and holds the matching @AppStorage,
+    // so it re-renders itself and reads AppState fresh. Keep that @AppStorage where the editing is.
 
     var selectedServer: Server? { server(id: selectedServerID) }
 
@@ -59,8 +59,11 @@ final class AppState {
         isAuto ? !xrayServers.isEmpty : selectedServer != nil
     }
 
-    var bypassDomains: [String] {
-        (defaults.string(forKey: "bypassDomains") ?? "")
+    var bypassDomains: [String] { rows("bypassDomains") }
+    var bypassApps: [String] { rows("bypassApps") }
+
+    private func rows(_ key: String) -> [String] {
+        (defaults.string(forKey: key) ?? "")
             .split(separator: "\n")
             .map { String($0).trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty }
@@ -78,13 +81,12 @@ final class AppState {
     }
 
     // bool(forKey:) reports false for a key that was never written, which would silently
-    // disable bypass on first launch — the @AppStorage default is true. Each row is normalized
+    // disable bypass on first launch — the @AppStorage default is true. Each domain is normalized
     // on its own: an older build stored them as typed, and a row that does not normalize is
     // flagged on the Routing page and left out.
-    private var activeBypassDomains: [String] {
-        guard defaults.object(forKey: "bypassEnabled") as? Bool ?? true else { return [] }
-        var seen = Set<String>()
-        return bypassDomains.compactMap(BypassService.normalizeDomain).filter { seen.insert($0).inserted }
+    private var activeBypass: Bypass {
+        guard defaults.object(forKey: "bypassEnabled") as? Bool ?? true else { return Bypass() }
+        return Bypass(domains: Set(bypassDomains.compactMap(BypassService.normalizeDomain)), apps: Set(bypassApps))
     }
 
     // MARK: - Lifecycle
@@ -143,7 +145,7 @@ final class AppState {
         pm.connect(
             config: server.config,
             xrayPath: ProcessManager.findBinary("xray") ?? "",
-            bypassDomains: activeBypassDomains
+            bypass: activeBypass
         )
     }
 
@@ -169,7 +171,7 @@ final class AppState {
 
     // Not gated on isRunning: a reconnect pending after wake has to pick the change up too.
     func routingChanged() {
-        pm.reconnect(bypassDomains: activeBypassDomains)
+        pm.reconnect(bypass: activeBypass)
     }
 
     // MARK: - Auto

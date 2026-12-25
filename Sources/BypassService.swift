@@ -1,5 +1,14 @@
 import Foundation
 
+// What goes past the VPN. Sets, so a list edited back to what the tunnel already routes compares equal.
+struct Bypass: Equatable {
+    var domains: Set<String> = []
+    // Paths of app bundles.
+    var apps: Set<String> = []
+
+    var isEmpty: Bool { domains.isEmpty && apps.isEmpty }
+}
+
 enum BypassService {
 
     // MARK: - sing-box config injection
@@ -9,8 +18,10 @@ enum BypassService {
     // after the first `sniff` — before it, it never matches. Only an unconditional one counts: a
     // sniff limited to an inbound or a protocol may never run for the TUN's connections, or never
     // read their SNI.
-    static func injectSingBox(_ json: String, domains: [String]) -> String {
-        guard !domains.isEmpty,
+    // An app is known by its socket, not by the traffic, so its rule goes first and its connections
+    // skip the sniff.
+    static func injectSingBox(_ json: String, bypass: Bypass) -> String {
+        guard !bypass.isEmpty,
               var root = parseJSON(json) else { return json }
 
         var outbounds = root["outbounds"] as? [[String: Any]] ?? []
@@ -22,23 +33,38 @@ enum BypassService {
 
         var route = root["route"] as? [String: Any] ?? [:]
         var rules = route["rules"] as? [[String: Any]] ?? []
-        let sniffIndex: Int
-        if let existing = rules.firstIndex(where: isUnconditionalSniff) {
-            sniffIndex = existing
-        } else {
-            rules.insert(["action": "sniff"], at: 0)
-            sniffIndex = 0
+        if !bypass.domains.isEmpty {
+            let sniffIndex: Int
+            if let existing = rules.firstIndex(where: isUnconditionalSniff) {
+                sniffIndex = existing
+            } else {
+                rules.insert(["action": "sniff"], at: 0)
+                sniffIndex = 0
+            }
+            let domainRule: [String: Any] = [
+                "action": "route",
+                "outbound": "direct",
+                "domain_suffix": bypass.domains.sorted()
+            ]
+            rules.insert(domainRule, at: sniffIndex + 1)
         }
-        let bypassRule: [String: Any] = [
-            "action": "route",
-            "outbound": "direct",
-            "domain_suffix": domains
-        ]
-        rules.insert(bypassRule, at: sniffIndex + 1)
+        if !bypass.apps.isEmpty {
+            let appRule: [String: Any] = [
+                "action": "route",
+                "outbound": "direct",
+                "process_path_regex": bypass.apps.sorted().map(bundlePattern)
+            ]
+            rules.insert(appRule, at: 0)
+        }
         route["rules"] = rules
         root["route"] = route
 
         return serializeJSON(root) ?? json
+    }
+
+    // Every executable inside the bundle: an app's helpers open connections of their own.
+    private static func bundlePattern(_ path: String) -> String {
+        "^" + NSRegularExpression.escapedPattern(for: path + "/")
     }
 
     private static func isUnconditionalSniff(_ rule: [String: Any]) -> Bool {
